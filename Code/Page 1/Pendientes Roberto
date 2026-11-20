@@ -1,0 +1,19 @@
+Tasas 
+  Natalidad ✔ Realizado por Jair
+  Mortalidad ✔ Personas que recidian en Hidalgo 
+  Crecimiento Natural  ✔ Tasa_Natalidad - Tasa_Mortalidad 
+  Crecimiento Total ✔ 
+  Fecundidad ✔ Se rescata el dato P_12A45_F de micro_eic_2025_h 
+Población con Discapacidad ✔
+Población con algun problema o condición mental ✔ 
+
+Nota: poner palomitas = ctrl+shift+u + 2714 , poner taches ctrl+shift+u + 2717
+
+Referencias: 
+Definicion de Tasa de Moralidad: 
+  https://www.inegi.org.mx/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/historicos/2104/702825491680/702825491680.pdf
+Dato de Defunciones:
+  https://www.inegi.org.mx/programas/edr/#microdatos
+Tasa de Crecimiento Total: 
+  https://conapo.segob.gob.mx/work/models/CONAPO/pry23/PP/index.html
+  https://www.datos.gob.mx/dataset/proyecciones-de-poblacion            

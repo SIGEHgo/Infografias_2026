@@ -80,13 +80,16 @@ hoja_1[['info_geo']]=hoja_1[['info_geo']] |>
                 porcentaje_pob_rural= paste0(round(100*pob_rural/POBTOT,2),"%"),
                 porcentaje_pob_urbana=paste0((100-round(100*pob_rural/POBTOT,2)),"%")## Para que siempre sume 100
                 )
-#### Hoja 1 - Indicadores demográficos #### 
+
+# Hoja 1 - Indicadores demográficos ---------------------------------------
+
 hoja_1[['info_demo']]=hoja_1[['info_geo']] |> 
   dplyr::select(CVEGEO)
-##### Tasa de natalidad #####
+
+#1. Tasa de natalidad ----------------------------------------------------
 ### Fórmula:
   ### 1000* Num_nacimientos en un año determinado / tot_pob(hombres y mujeres) (por cada 1000 habitantes)
-micro_eic_2025_h |> ###Usar nacimientos_2025 
+tasa_natalidad = micro_eic_2025_h |> ###Usar nacimientos_2025 
   dplyr::select(CVEGEO,HIJOS_NAC_VIVOS,FACTOR,FECHA_NAC_A) |> 
   dplyr::filter(FECHA_NAC_A==2025) |> ## Proxy. Faltan nacimientos de octubre, noviembre y diciembre
   dplyr::group_by(CVEGEO) |> 
@@ -98,6 +101,149 @@ micro_eic_2025_h |> ###Usar nacimientos_2025
     by=dplyr::join_by(CVEGEO)
   ) |> 
   dplyr::mutate(tasa_natalidad=1000*HIJOS_NAC_VIVOS/POBTOT)
-##### Tasa de fecundidad #####
-### Fórmula:
+
+#2.Tasa de fecundidad ----------------------------------------------------
+### Fórmula:  
 ### 1000* Num_nacimientos / tot_pob(solo mujeres en edad fertil) (por cada 1000 habitantes(mujeres))
+tasa_fecundidad = micro_eic_2025_h |> ###Usar nacimientos_2025 
+  dplyr::select(CVEGEO,HIJOS_NAC_VIVOS,FACTOR,FECHA_NAC_A) |> 
+  dplyr::filter(FECHA_NAC_A==2025) |> ## Proxy. Faltan nacimientos de octubre, noviembre y diciembre
+  dplyr::group_by(CVEGEO) |> 
+  dplyr::summarise(HIJOS_NAC_VIVOS=sum(HIJOS_NAC_VIVOS*FACTOR)) |> 
+  dplyr::collect() |> 
+  dplyr::mutate(CVEGEO=as.character(CVEGEO)) |> 
+  dplyr::left_join(
+    y=eic_2025_h |> dplyr::select(CVEGEO,P_15A49_F), #P_15A49_F = Mujeres de 15 a 49 años
+    by=dplyr::join_by(CVEGEO)
+  ) |> 
+  dplyr::mutate(tasa_fecundidad=1000*HIJOS_NAC_VIVOS/P_15A49_F)
+
+#3. Tasa de Mortalidad ---------------------------------------------------
+#Formula: TM= (Defun_de_Habitantes/PobTotal)*1000
+defunciones = sf::st_read("defunciones_base_datos_2025_dbf /DEFUN25.dbf")
+
+defunciones_hgo = defunciones |> 
+  dplyr::filter(ENT_RESID == "13") |> # Personas que vivian en Hidalgo
+  dplyr::mutate(CVEGEO = paste0(ENT_RESID,MUN_RESID)) |> # Clave Geo
+  dplyr::group_by(CVEGEO) |> 
+  dplyr::summarise(DEFUN_MUN = dplyr::n()) |> #Cuenta personas por municipio
+  dplyr::left_join(y = eic_2025_h |> dplyr::select(CVEGEO,POBTOT) ,by=dplyr::join_by(CVEGEO)) |> 
+  dplyr::mutate(TASA_MORT = 1000*DEFUN_MUN/POBTOT) #Tasa de Mortalidad
+
+#4. Tasa de Crecimiento Natural ---------------------------------------------
+#Formula: TCN = Tasa_Bruta_Natalidad - Tasa_Bruta_Mortalidad (esto es por cada 1000 hab)
+tasa_crecimiento_nat = tasa_natalidad |> dplyr::select(CVEGEO,tasa_natalidad) |> 
+  dplyr::rename(TASA_NATALIDAD = tasa_natalidad) |> 
+  dplyr::left_join(defunciones_hgo |> dplyr::select(CVEGEO,TASA_MORT),
+                 by = dplyr::join_by(CVEGEO)) |> 
+  dplyr::mutate(TASA_CRECI_NAT = TASA_NATALIDAD - TASA_MORT)
+
+#5. Tasa de Crecimiento Total -----------------------------------------------
+# Formula: TCT = 100*(POB2026-POB2025)/POB2025
+crecimiento = read.csv("Inputs/Page 1/pobproy_quinq1.csv")
+crecimiento_h = crecimiento |> 
+  dplyr::filter(NOM_ENT == "Hidalgo", ANO %in% c(2025, 2026)) |> 
+  dplyr::group_by(CLAVE, ANO) |> 
+  dplyr::summarise(POBTOT = sum(POB_TOTAL, na.rm = TRUE), .groups = "drop") |> 
+  tidyr::pivot_wider(
+    names_from  = ANO,
+    values_from = POBTOT,
+    names_prefix = "POB_"
+  ) |> 
+  dplyr::mutate(TCT = 100*(POB_2026 - POB_2025) / POB_2025)
+crecimiento_h$CLAVE = as.character(crecimiento_h$CLAVE)
+crecimiento_h = crecimiento_h |> dplyr::rename(CVEGEO = CLAVE)
+#6. Poblacion con discapacidad y condiciones mentales -----------------------
+#funcion recuperada de Code/Page2/Vivienda (Lalo 2026) pues la inf. se encuentra en la EIC
+extrae_inf_por_municipio = function(
+    columnas,
+    datos_base = eic_2025_h,
+    diccionario_base = dicc_eic_2025
+) {
+  if (
+    !is.character(columnas) ||
+    length(columnas) == 0 ||
+    anyNA(columnas) ||
+    any(!nzchar(columnas))
+  ) {
+    stop("`columnas` debe ser un vector de nombres de columnas no vacío.")
+  }
+  
+  if (anyDuplicated(columnas)) {
+    stop("`columnas` no debe contener nombres repetidos.")
+  }
+  
+  columnas_datos = c("CVEGEO", columnas)
+  columnas_faltantes = setdiff(columnas_datos, names(datos_base))
+  
+  if (length(columnas_faltantes) > 0) {
+    stop(
+      "No se encontraron en `datos` estas columnas: ",
+      paste(columnas_faltantes, collapse = ", ")
+    )
+  }
+  
+  columnas_diccionario = c("column_name", "column_description")
+  if (!all(columnas_diccionario %in% names(diccionario_base))) {
+    stop("`diccionario` debe contener `column_name` y `column_description`.")
+  }
+  
+  datos_apartado = datos_base |> 
+    dplyr::select(CVEGEO, dplyr::all_of(columnas))
+  
+  diccionario_seleccionado = diccionario_base |> 
+    dplyr::filter(column_name %in% columnas)
+  
+  nombres_diccionario = as.character(diccionario_seleccionado$column_name)
+  if (anyDuplicated(nombres_diccionario)) {
+    stop("El diccionario contiene más de una descripción para alguna columna solicitada.")
+  }
+  
+  columnas_sin_descripcion = setdiff(columnas, nombres_diccionario)
+  if (length(columnas_sin_descripcion) > 0) {
+    stop(
+      "No se encontraron descripciones en el diccionario para: ",
+      paste(columnas_sin_descripcion, collapse = ", ")
+    )
+  }
+  
+  diccionario_ordenado = diccionario_seleccionado[
+    match(columnas, nombres_diccionario),
+    ,
+    drop = FALSE
+  ]
+  descripciones = as.character(diccionario_ordenado$column_description)
+  
+  if (anyNA(descripciones) || any(!nzchar(stringr::str_trim(descripciones)))) {
+    stop("El diccionario contiene descripciones vacías para alguna columna solicitada.")
+  }
+  
+  nombres_salida = c("CVEGEO", descripciones)
+  if (anyDuplicated(nombres_salida)) {
+    stop("Las descripciones deben ser únicas para evitar nombres de columna duplicados.")
+  }
+  
+  names(datos_apartado) = nombres_salida
+  
+  datos_apartado |> 
+    dplyr::mutate(
+      CVEGEO = CVEGEO |> 
+        as.character() |> 
+        substr(start = 1, stop = 5) |> 
+        stringr::str_squish()
+    )
+}
+POB_DISC_CONDMENTAL = extrae_inf_por_municipio(
+  columnas = c(
+  "PCLIM_PMEN",
+  "PCON_DISC"
+  )
+)
+
+# Agrupa toda la inf demografica en un solo objeto ------------------------
+INF_DEMOGRAF = tasa_crecimiento_nat |> 
+  dplyr::left_join(tasa_fecundidad,by = dplyr::join_by(CVEGEO)) |> 
+  dplyr::left_join(crecimiento_h, by = dplyr::join_by(CVEGEO)) |>
+  dplyr::left_join(POB_DISC_CONDMENTAL, by = dplyr::join_by(CVEGEO))
+INF_DEMOGRAF = INF_DEMOGRAF |> dplyr::select(-c(P_15A49_F,HIJOS_NAC_VIVOS,POB_2025,POB_2026))
+INF_DEMOGRAF |> writexl::write_xlsx(path = "Outputs/Page 1/Inf_Demografica.xlsx")
