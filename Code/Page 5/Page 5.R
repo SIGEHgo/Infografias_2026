@@ -41,6 +41,18 @@ pecuaria = pecuaria |>
     names_glue = "{Producto} { .value }"
   )
 
+
+pecuaria = pecuaria |> 
+  dplyr::select(
+    CVEGEO,
+    `Bovino Ganado en Pie Volumen`, `Bovino Ganado en Pie Valor`,
+    `Porcino Ganado en Pie Volumen`, `Porcino Ganado en Pie Valor`,
+    `Ovino Ganado en Pie Volumen`, `Ovino Ganado en Pie Valor`,
+    `Caprino Ganado en Pie Volumen`, `Caprino Ganado en Pie Valor`,
+    `Ave Ganado en Pie Volumen`, `Ave Ganado en Pie Valor`,
+    `Guajolote Ganado en Pie Volumen`, `Guajolote Ganado en Pie Valor`
+    )
+
 #### Agricola ####
 
 
@@ -270,7 +282,8 @@ huevos = huevos |>
     y = mun,
     by = c("Municipio" = "NOM_MUN")
   ) |> 
-  dplyr::relocate(CVEGEO, .before = Municipio)
+  dplyr::relocate(CVEGEO, .before = Municipio) |> 
+  dplyr::select(-Municipio)
 
 
 
@@ -298,7 +311,25 @@ explotacion = explotacion |>
   dplyr::rename(
     Municipio = ...4,
     `Unidades de producción y viviendas con cría y explotación de animales`= ...5
+  ) |> 
+  dplyr::filter(Municipio != "Hidalgo") |> 
+  dplyr::mutate(
+    Municipio = Municipio |>  
+      gsub(pattern = " De La ", replacement = " de la ") |>
+      gsub(pattern = " De ", replacement = " de ") |> 
+      gsub(pattern = " Del ", replacement = " del ") |> 
+      gsub(pattern = " El ", replacement = " el ") |> 
+      stringr::str_squish()
   )
+
+
+explotacion = explotacion |> 
+  dplyr::left_join(
+    y = mun,
+    by = c("Municipio" = "NOM_MUN")
+  ) |> 
+  dplyr::relocate(CVEGEO, .before = Municipio) |> 
+  dplyr::select(-Municipio)
 
 
 #### Unidades de produccion agricola activas ####
@@ -448,12 +479,89 @@ bibliotecas = bibliotecas |>
     y = mun,
     by = c("Municipio" = "NOM_MUN")
   ) |> 
-  dplyr::relocate(CVEGEO, .before = Municipio)
+  dplyr::relocate(CVEGEO, .before = Municipio) |> 
+  dplyr::select(-Municipio)
+
+
+
+#### Centro y unidades deportivas ####
+
+deportivas = "../../Importantes_documentos_usar/Infografias Base Enero 2026.xlsx" |> 
+  readxl::read_excel()
+
+
+deportivas = deportivas |>  
+  dplyr::select(CVE_MUN, `Centros y unidades deportivas`)  |> 
+  dplyr::rename(CVEGEO = CVE_MUN)
 
 
 
 
 
 
+#### Hoja 5 ####
+
+
+hoja_5 = mun |> 
+  dplyr::select(CVEGEO) |> 
+  dplyr::left_join(
+    y = hoteles,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = restaurantes,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::select(-Municipio) |> 
+  dplyr::left_join(
+    y = bibliotecas,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = deportivas,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = produccion_agricola,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = agricola_modalidad,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = cielo_abierto,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = protegida,
+    by = "CVEGEO"
+  )|> 
+  dplyr::left_join(
+    y = explotacion,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = leche,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = huevos,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = pecuaria,
+    by = "CVEGEO"
+  )
+
+
+
+hoja_5 = hoja_5 |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.numeric()) |> 
+  dplyr::arrange(CVEGEO) |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.character())
+
+
+hoja_5 |>  openxlsx::write.xlsx("Outputs/Hojas/Hoja5.xlsx")
 
 

@@ -159,7 +159,9 @@ llamadas = llamadas |>
 llamadas = llamadas |> 
   dplyr::mutate(llamad1 = llamad1 |>  as.numeric()) |> 
   dplyr::group_by(cvegeo)  |> 
-  dplyr::summarise(`Llamadas 911 procedentes`= llamad1 |>  sum(na.rm = T))
+  dplyr::summarise(`Llamadas 911 procedentes`= llamad1 |>  sum(na.rm = T)) |> 
+  dplyr::ungroup() |> 
+  dplyr::rename(CVEGEO = cvegeo)
 
 
 #### Justicia ####
@@ -294,6 +296,16 @@ residuos = residuos |>
   
 
 
+
+
+
+#### Hoja 3 ####
+
+seguridad = secretariado |> 
+  dplyr::left_join(
+    y = llamadas,
+    by = "CVEGEO"
+  )
 
 
 
