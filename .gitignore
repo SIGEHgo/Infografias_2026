@@ -11,16 +11,17 @@
 .RDataTmp3
 .RDataTmp4
 .RDataTmp5
-
 # R environment and config (often contain secrets)
 .Renviron
 .Renviron.local
 .Renviron.*.local
 .Rprofile
 .Rprofile.local
-
-
 # Lo que se ignorara dentro del documento
 descargas_mapbiomas/
+Inputs/Page 3/Llamadas 911/conjunto_de_datos_centro_aten_sist_telef_cngmd2025_csv/
+Inputs/Page 3/Puestas a disposicion/conjunto_de_datos_puesta_disposic_cngmd2025_csv/
+diccionario_eic.csv
+Infografias Base Enero 2026.xlsx
 Inputs/Page 1/eic_micro_municipio.csv
 Inputs/Page 1/defunciones_base_datos_2025_dbf /*
