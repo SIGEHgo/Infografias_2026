@@ -89,38 +89,54 @@ hoja_1[['info_demo']]=hoja_1[['info_geo']] |>
 #1. Tasa de natalidad ----------------------------------------------------
 ### Fórmula:
   ### 1000* Num_nacimientos en un año determinado / tot_pob(hombres y mujeres) (por cada 1000 habitantes)
-tasa_natalidad = micro_eic_2025_h |> ###Usar nacimientos_2025 
-  dplyr::select(CVEGEO,HIJOS_NAC_VIVOS,FACTOR,FECHA_NAC_A) |> 
-  dplyr::filter(FECHA_NAC_A==2025) |> ## Proxy. Faltan nacimientos de octubre, noviembre y diciembre
-  dplyr::group_by(CVEGEO) |> 
-  dplyr::summarise(HIJOS_NAC_VIVOS=sum(HIJOS_NAC_VIVOS*FACTOR)) |> 
-  dplyr::collect() |> 
-  dplyr::mutate(CVEGEO=as.character(CVEGEO)) |> 
+tasa_natalidad = eic_2025_h |>
+  dplyr::distinct(CVEGEO, POBTOT) |>
+  dplyr::collect() |>
+  dplyr::mutate(CVEGEO = as.character(CVEGEO)) |>
   dplyr::left_join(
-    y=eic_2025_h |> dplyr::select(CVEGEO,POBTOT),
-    by=dplyr::join_by(CVEGEO)
-  ) |> 
-  dplyr::mutate(tasa_natalidad=1000*HIJOS_NAC_VIVOS/POBTOT)
-
+    y = micro_eic_2025_h |>
+      dplyr::select(CVEGEO, HIJOS_NAC_VIVOS, FACTOR, FECHA_NAC_A) |>
+      dplyr::filter(!is.na(FECHA_NAC_A), FECHA_NAC_A == 2025) |>
+      dplyr::group_by(CVEGEO) |>
+      dplyr::summarise(
+        HIJOS_NAC_VIVOS = sum(HIJOS_NAC_VIVOS * FACTOR, na.rm = TRUE),
+        .groups = "drop"
+      ) |>
+      dplyr::collect() |>
+      dplyr::mutate(CVEGEO = as.character(CVEGEO)),
+    by = "CVEGEO"
+  ) |>
+  dplyr::mutate(
+    HIJOS_NAC_VIVOS = tidyr::replace_na(HIJOS_NAC_VIVOS, 0),
+    tasa_natalidad  = 1000 * HIJOS_NAC_VIVOS / POBTOT
+  )
 #2.Tasa de fecundidad ----------------------------------------------------
 ### Fórmula:  
 ### 1000* Num_nacimientos / tot_pob(solo mujeres en edad fertil) (por cada 1000 habitantes(mujeres))
-tasa_fecundidad = micro_eic_2025_h |> ###Usar nacimientos_2025 
-  dplyr::select(CVEGEO,HIJOS_NAC_VIVOS,FACTOR,FECHA_NAC_A) |> 
-  dplyr::filter(FECHA_NAC_A==2025) |> ## Proxy. Faltan nacimientos de octubre, noviembre y diciembre
-  dplyr::group_by(CVEGEO) |> 
-  dplyr::summarise(HIJOS_NAC_VIVOS=sum(HIJOS_NAC_VIVOS*FACTOR)) |> 
-  dplyr::collect() |> 
-  dplyr::mutate(CVEGEO=as.character(CVEGEO)) |> 
+tasa_fecundidad = eic_2025_h |>
+  dplyr::distinct(CVEGEO, P_15A49_F) |>
+  dplyr::collect() |>
+  dplyr::mutate(CVEGEO = as.character(CVEGEO)) |>
   dplyr::left_join(
-    y=eic_2025_h |> dplyr::select(CVEGEO,P_15A49_F), #P_15A49_F = Mujeres de 15 a 49 años
-    by=dplyr::join_by(CVEGEO)
-  ) |> 
-  dplyr::mutate(tasa_fecundidad=1000*HIJOS_NAC_VIVOS/P_15A49_F)
-
+    y = micro_eic_2025_h |>
+      dplyr::select(CVEGEO, HIJOS_NAC_VIVOS, FACTOR, FECHA_NAC_A) |>
+      dplyr::filter(!is.na(FECHA_NAC_A), FECHA_NAC_A == 2025) |>
+      dplyr::group_by(CVEGEO) |>
+      dplyr::summarise(
+        HIJOS_NAC_VIVOS = sum(HIJOS_NAC_VIVOS * FACTOR, na.rm = TRUE),
+        .groups = "drop"
+      ) |>
+      dplyr::collect() |>
+      dplyr::mutate(CVEGEO = as.character(CVEGEO)),
+    by = "CVEGEO"
+  ) |>
+  dplyr::mutate(
+    HIJOS_NAC_VIVOS = tidyr::replace_na(HIJOS_NAC_VIVOS, 0),
+    tasa_fecundidad  = 1000 * HIJOS_NAC_VIVOS / P_15A49_F
+  )
 #3. Tasa de Mortalidad ---------------------------------------------------
 #Formula: TM= (Defun_de_Habitantes/PobTotal)*1000
-defunciones = sf::st_read("defunciones_base_datos_2025_dbf /DEFUN25.dbf")
+defunciones = sf::st_read("Inputs/Page 1/defunciones_base_datos_2025_dbf /DEFUN25.dbf")
 
 defunciones_hgo = defunciones |> 
   dplyr::filter(ENT_RESID == "13") |> # Personas que vivian en Hidalgo
@@ -233,6 +249,7 @@ extrae_inf_por_municipio = function(
         stringr::str_squish()
     )
 }
+
 POB_DISC_CONDMENTAL = extrae_inf_por_municipio(
   columnas = c(
   "PCLIM_PMEN",
@@ -240,10 +257,69 @@ POB_DISC_CONDMENTAL = extrae_inf_por_municipio(
   )
 )
 
+# Datos de ploblacion por edad --------------------------------------------
+
+POBLACION = extrae_inf_por_municipio(
+  columnas = c(
+    "POBFEM",
+    "POBMAS",
+    "POBTOT",
+    "PCN_P3YM_HLI",
+    "PCN_POB_IND"))
+
+POBLACION <- POBLACION |>
+  dplyr::mutate(
+    dplyr::across(
+      c(`Porcentaje de población de 3 años y más que habla lengua indígena`,
+        `Porcentaje de población que se considera indígena`),
+      ~ suppressWarnings(as.numeric(.x))
+    )
+  ) |>
+  dplyr::mutate(
+    `Población de 3 años y más que habla lengua indígena` =
+      `Población en viviendas particulares habitadas` *
+      `Porcentaje de población de 3 años y más que habla lengua indígena` / 100,
+    `Población que se considera indígena` =
+      `Población en viviendas particulares habitadas` *
+      `Porcentaje de población que se considera indígena` / 100
+  )
+#codigo para extraer la informacion por grupos de la EIC
+micro_eic2025 <- "Inputs/Page 1/eic_micro_municipio.csv" |> read.csv()
+
+pob_municipio <- micro_eic2025 |>
+  dplyr::mutate(
+    inf_0_14   = EDAD >= 0  & EDAD <= 14,
+    jov_15_29  = EDAD >= 15 & EDAD <= 29,
+    may_18     = EDAD >= 18,
+    may_60     = EDAD >= 60
+  ) |>
+  dplyr::group_by(CVE_MUN) |>
+  dplyr::summarise(
+    `Población Infantil 0-14`  = sum(FACTOR[inf_0_14],  na.rm = TRUE),
+    `Población Juvenil 15-29` = sum(FACTOR[jov_15_29], na.rm = TRUE),
+    `Población Mayor de 18`    = sum(FACTOR[may_18],    na.rm = TRUE),
+    `Población de 60 y más`    = sum(FACTOR[may_60],    na.rm = TRUE),
+    .groups = "drop") |> 
+  dplyr::mutate(CVE_MUN = sprintf("13%03d", as.integer(CVE_MUN))) |> 
+  dplyr::rename(CVEGEO = CVE_MUN)
+
+POBLACION = POBLACION |> 
+  dplyr::left_join(pob_municipio, by = dplyr::join_by(CVEGEO)) |> 
+  dplyr::mutate(
+    `Porcentaje de la Población Hombres` = Hombres/`Población en viviendas particulares habitadas`,
+    `Porcentaje de la Población Mujeres` = Mujeres/`Población en viviendas particulares habitadas`
+  )
 # Agrupa toda la inf demografica en un solo objeto ------------------------
 INF_DEMOGRAF = tasa_crecimiento_nat |> 
   dplyr::left_join(tasa_fecundidad,by = dplyr::join_by(CVEGEO)) |> 
   dplyr::left_join(crecimiento_h, by = dplyr::join_by(CVEGEO)) |>
-  dplyr::left_join(POB_DISC_CONDMENTAL, by = dplyr::join_by(CVEGEO))
-INF_DEMOGRAF = INF_DEMOGRAF |> dplyr::select(-c(P_15A49_F,HIJOS_NAC_VIVOS,POB_2025,POB_2026))
+  dplyr::left_join(POB_DISC_CONDMENTAL, by = dplyr::join_by(CVEGEO)) |> 
+  dplyr::left_join(POBLACION, by = dplyr::join_by(CVEGEO)) |> 
+  dplyr::left_join(hoja_1[["info_geo"]], by = dplyr::join_by(CVEGEO))
+
+INF_DEMOGRAF = INF_DEMOGRAF |> 
+  dplyr::select(-c(
+    P_15A49_F, HIJOS_NAC_VIVOS,POB_2025,
+    POB_2026,`Población en viviendas particulares habitadas`))
+names(INF_DEMOGRAF)
 INF_DEMOGRAF |> writexl::write_xlsx(path = "Outputs/Page 1/Inf_Demografica.xlsx")
