@@ -2,10 +2,10 @@
 
 source("../../Reutilizables/Postgres_BUIG/conexion_buig.R") ##No durará para siempre
 
-eic_2025_h=DBI::dbReadTable(conn = buig,name = "encuesta_intercensal_2025")
-eic_2025_h=eic_2025_h |> 
+eic_2025_h = DBI::dbReadTable(conn = buig,name = "encuesta_intercensal_2025")
+eic_2025_h = eic_2025_h |> 
   dplyr::mutate(CVEGEO=substr(CVEGEO,1,5))
-dicc_eic_2025=get_col_descriptions(connection = buig,table_name = "encuesta_intercensal_2025")
+dicc_eic_2025 = get_col_descriptions(connection = buig,table_name = "encuesta_intercensal_2025")
 
 extrae_inf_por_municipio = function(
     columnas,
@@ -97,12 +97,28 @@ economia = extrae_inf_por_municipio(columnas = c(
   "PCN_PDESOCUP",
   "PCN_POCUP_ENT"
 ))
-
-economia |> suppressWarnings(as.numeric()) |> 
-  dplyr::summarise(
-    PEA = `Población de 12 años y más`*`Porcentaje de población de 12 años y más económicamente activa`*100,
-    PEA_F = `Población de 12 años y más`*`Porcentaje de hombres de 12 años y más económicamente activos respecto a la población de 12 años y más económicamente activa`*100
-                   ,by = CVEGEO)
+economia = economia |>
+  dplyr::mutate(
+    dplyr::across(dplyr::contains("Porcentaje"),
+                  ~ suppressWarnings(as.numeric(.x))),
+    POCUPADA_TOTAL = suppressWarnings(as.numeric(
+      `Población de 12 años y más económicamente activa ocupada`
+    )),
+    PDESOCUP = `Población de 12 años y más`*
+      `Porcentaje de población de 12 años y más económicamente activa desocupada`/100,
+    PEA = `Población de 12 años y más` *
+      `Porcentaje de población de 12 años y más económicamente activa` / 100,
+    PEA_F = PEA *
+      `Porcentaje de mujeres de 12 años y más económicamente activas respecto a la población de 12 años y más económicamente activa` / 100,
+    PEA_M = PEA - PEA_F,
+    POCUPADA_F = PEA_F *
+      `Porcentaje de mujeres de 12 años y más económicamente activas ocupadas` / 100,
+    POCUPADA_M = PEA_M *
+      `Porcentaje de hombres de 12 años y más económicamente activos ocupados` / 100,
+    POCUPADA_CALC = POCUPADA_F + POCUPADA_M,
+    DIF_POCUPADA  = POCUPADA_TOTAL - POCUPADA_CALC) 
+economia = economia |> dplyr::select(CVEGEO,PEA,POCUPADA_TOTAL,POCUPADA_F,POCUPADA_M,PDESOCUP,`Porcentaje de población ocupada de 12 años y más que trabaja en la misma entidad`)
+  
 # Remesas -----------------------------------------------------------------
 remesas = readxl::read_excel("Inputs/Page 4/remesas2025.xlsx") |> na.omit()
 
@@ -129,11 +145,26 @@ remesas = remesas |>
   dplyr::left_join(eic_2025_h |> dplyr::select(CVEGEO,NOM_MUN),
                    by = c("Municipio"="NOM_MUN")) |> 
   dplyr::relocate(CVEGEO) |>
-  dplyr::select(-Municipio)
+  dplyr::select(-Municipio) |> 
+  dplyr::mutate(Porcentaje_remesas = 100*Ingresos_Remesas/sum(Ingresos_Remesas))
 
-# Sectores Economicos -----------------------------------------------------
-sectores_economic = readxl::read_excel("Infografias Base Enero 2026.xlsx") 
-sectores_economic |> 
-  dplyr::select(
-    CVE_MUN,dplyr::contains("Trabajadores")) |> names()# Pagina 4 infografia -----------------------------------------------------
+# Sectores EconPorcentaje_remesas# Sectores Economicos -----------------------------------------------------
+sectores_economic = readxl::read_excel("Examples/Infografia Enero 2026/Infografias Base Enero 2026.xlsx") 
+sectores_economic = sectores_economic |> 
+  dplyr::select(CVE_MUN,dplyr::contains("Trabajadores"),`Unidades Económicas`,
+    `Unidades Económicas Producción bruta total (millones de pesos)`) |> 
+  dplyr::select(-`Numero de Trabajadores`) |> 
+  dplyr::rename(CVEGEO = CVE_MUN)
+
+# Pagina 4 infografia -----------------------------------------------------
+
+INF_PAGE4 = economia |> 
+  dplyr::left_join(remesas, by = dplyr::join_by(CVEGEO)) |>  
+  dplyr::left_join(sectores_economic, by = dplyr::join_by(CVEGEO)) |> 
+  dplyr::left_join(movilidad |> dplyr::select(-Municipio), by = dplyr::join_by(CVEGEO)) |>  
+  dplyr::left_join(vias_comunicacion |> dplyr::select(-Municipio), by = dplyr::join_by(CVEGEO)) |> 
+  dplyr::left_join(educacion |> dplyr::select(-dplyr::contains("-"),-`anio pub`,-`anio rev`,-mes), by = dplyr::join_by(CVEGEO)) |> 
+  dplyr::relocate(Municipio,.after = CVEGEO)
+
+INF_PAGE4 |> writexl::write_xlsx("Outputs/Page 4/Pagina4.xlsx")
 
