@@ -6,7 +6,7 @@
 
 
 #### Secretariado ####
-
+source("../../Reutilizables/Postgres_BUIG/conexion_buig.R")
 source("../../Importantes_documentos_usar/Conexion_Postgres_CITNOVA.R")
 
 secretariado = DBI::dbReadTable(
@@ -291,14 +291,6 @@ residuos = residuos |>
   
 
 
-
-
-  
-
-
-
-
-
 #### Hoja 3 ####
 
 seguridad = secretariado |> 
@@ -307,7 +299,18 @@ seguridad = secretariado |>
     by = "CVEGEO"
   )
 
-
-
-
-
+#### Dsiponibilidad de acuiferos ----
+st_read(buig,"acuiferos_disponibilidad_municipal_hidalgo_2023") ->acuiferos
+acuiferos=acuiferos |> 
+  dplyr::select(CVE_MUN,NOM_ACUIFERO,disp.media.anual.hm3.y,X._MUN_ACUIFERO) |> 
+  dplyr::arrange(dplyr::desc(X._MUN_ACUIFERO)) |> 
+  dplyr::group_by(CVE_MUN) |> 
+  dplyr::slice_head(n=1) |> 
+  dplyr::mutate(CVEGEO=paste0("13",as.character(sprintf("%03d",CVE_MUN)))) |> 
+  dplyr::mutate(disp.media.anual.hm3.y=as.character(round(disp.media.anual.hm3.y,2))) |> 
+  dplyr::mutate(disp.media.anual.hm3.y=ifelse(as.numeric(disp.media.anual.hm3.y)<0,
+                                              paste0(disp.media.anual.hm3.y, " (en déficit)"),
+                                              disp.media.anual.hm3.y)) |> 
+  dplyr::relocate(CVEGEO) |> 
+  dplyr::ungroup() |> 
+  dplyr::select(-CVE_MUN,-X._MUN_ACUIFERO)
