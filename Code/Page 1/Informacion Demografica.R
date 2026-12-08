@@ -87,36 +87,6 @@ hoja_1[['info_geo']]=hoja_1[['info_geo']] |>
 
 hoja_1[['info_demo']]=hoja_1[['info_geo']] |> 
   dplyr::select(CVEGEO)
-
-#1. Tasa de natalidad ----------------------------------------------------
-### Fórmula:
-  ### 1000* Num_nacimientos en un año determinado / tot_pob(hombres y mujeres) (por cada 1000 habitantes)
-tasa_natalidad = eic_2025_h |>
-  dplyr::distinct(CVEGEO, POBTOT) |>
-  dplyr::collect() |>
-  dplyr::mutate(CVEGEO = as.character(CVEGEO)) |>
-  dplyr::left_join(
-    y = micro_eic_2025_h |>
-      dplyr::select(CVEGEO, HIJOS_NAC_VIVOS, FACTOR, FECHA_NAC_A) |>
-      dplyr::filter(!is.na(FECHA_NAC_A), FECHA_NAC_A == 2025) |>
-      dplyr::group_by(CVEGEO) |>
-      dplyr::summarise(
-        HIJOS_NAC_VIVOS = sum(HIJOS_NAC_VIVOS * FACTOR, na.rm = TRUE),
-        .groups = "drop"
-      ) |>
-      dplyr::collect() |>
-      dplyr::mutate(CVEGEO = as.character(CVEGEO)),
-    by = "CVEGEO"
-  ) |>
-  dplyr::mutate(
-    HIJOS_NAC_VIVOS = tidyr::replace_na(HIJOS_NAC_VIVOS, 0),
-    tasa_natalidad  = 1000 * HIJOS_NAC_VIVOS / POBTOT
-  )
-#2.Tasa de fecundidad ----------------------------------------------------
-### Fórmula:  
-### 1000* Num_nacimientos / tot_pob(solo mujeres en edad fertil) (por cada 1000 habitantes(mujeres))
-
-
 ### Hoja 1 - Información Migratoria ----
 hoja_1[['info_migratoria']]=cartografia_13_mun_2025 |> 
   dplyr::select(CVEGEO,NOMGEO) |> 
@@ -184,13 +154,40 @@ hoja_1[['info_migratoria']]$PRINCIPAL_ENTIDAD_VALOR_3[hoja_1[['info_migratoria']
 
 hoja_1[['info_migratoria']]=hoja_1[['info_migratoria']] |> 
   dplyr::left_join(y=conapo_intensidad_migratoria_municipal |> 
-  dplyr::filter(cve_ent==13) |> 
-  dplyr::select(cve_mun,iim_dp2,gim_dp2) |>
-  dplyr::mutate(CVEGEO=as.character(cve_mun)) |> 
-  dplyr::select(-cve_mun) |> 
-    dplyr::rename(ind_int_migrat_2020=iim_dp2,
-                  gra_int_migrat_2020=gim_dp2),by=dplyr::join_by(CVEGEO)) |> 
+                     dplyr::filter(cve_ent==13) |> 
+                     dplyr::select(cve_mun,iim_dp2,gim_dp2) |>
+                     dplyr::mutate(CVEGEO=as.character(cve_mun)) |> 
+                     dplyr::select(-cve_mun) |> 
+                     dplyr::rename(ind_int_migrat_2020=iim_dp2,
+                                   gra_int_migrat_2020=gim_dp2),by=dplyr::join_by(CVEGEO)) |> 
   dplyr::select(-POBTOT)
+#1. Tasa de natalidad ----------------------------------------------------
+### Fórmula:
+  ### 1000* Num_nacimientos en un año determinado / tot_pob(hombres y mujeres) (por cada 1000 habitantes)
+tasa_natalidad = eic_2025_h |>
+  dplyr::distinct(CVEGEO, POBTOT) |>
+  dplyr::collect() |>
+  dplyr::mutate(CVEGEO = as.character(CVEGEO)) |>
+  dplyr::left_join(
+    y = micro_eic_2025_h |>
+      dplyr::select(CVEGEO, HIJOS_NAC_VIVOS, FACTOR, FECHA_NAC_A) |>
+      dplyr::filter(!is.na(FECHA_NAC_A), FECHA_NAC_A == 2025) |>
+      dplyr::group_by(CVEGEO) |>
+      dplyr::summarise(
+        HIJOS_NAC_VIVOS = sum(HIJOS_NAC_VIVOS * FACTOR, na.rm = TRUE),
+        .groups = "drop"
+      ) |>
+      dplyr::collect() |>
+      dplyr::mutate(CVEGEO = as.character(CVEGEO)),
+    by = "CVEGEO"
+  ) |>
+  dplyr::mutate(
+    HIJOS_NAC_VIVOS = tidyr::replace_na(HIJOS_NAC_VIVOS, 0),
+    tasa_natalidad  = 1000 * HIJOS_NAC_VIVOS / POBTOT
+  )
+#2.Tasa de fecundidad ----------------------------------------------------
+### Fórmula:  
+### 1000* Num_nacimientos / tot_pob(solo mujeres en edad fertil) (por cada 1000 habitantes(mujeres))
 tasa_fecundidad = eic_2025_h |>
   dplyr::distinct(CVEGEO, P_15A49_F) |>
   dplyr::collect() |>
@@ -393,11 +390,13 @@ INF_DEMOGRAF = tasa_crecimiento_nat |>
   dplyr::left_join(crecimiento_h, by = dplyr::join_by(CVEGEO)) |>
   dplyr::left_join(POB_DISC_CONDMENTAL, by = dplyr::join_by(CVEGEO)) |> 
   dplyr::left_join(POBLACION, by = dplyr::join_by(CVEGEO)) |> 
-  dplyr::left_join(hoja_1[["info_geo"]], by = dplyr::join_by(CVEGEO))
+  dplyr::left_join(hoja_1[["info_geo"]], by = dplyr::join_by(CVEGEO)) |> 
+  dplyr::left_join(hoja_1[["info_migratoria"]] |> dplyr::select(-NOMGEO,-region), by = dplyr::join_by(CVEGEO))
 
 INF_DEMOGRAF = INF_DEMOGRAF |> 
   dplyr::select(-c(
     P_15A49_F, HIJOS_NAC_VIVOS,POB_2025,
     POB_2026,`Población en viviendas particulares habitadas`))
 names(INF_DEMOGRAF)
+
 INF_DEMOGRAF |> writexl::write_xlsx(path = "Outputs/Page 1/Inf_Demografica.xlsx")
