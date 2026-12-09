@@ -1,0 +1,6 @@
+NOMBRE_CAMPO,LONGITUD,TIPO,NEMÓNICO,CATÁLOGO,RANGO_CLAVES     
+Clave geoestadística integrada,5,C,cvegeo,cve_mun,[00000-32058]
+Clave de la entidad federativa,2,C,cve_ent,cve_ent,[00-32]
+Clave del municipio,3,C,cve_mun,cve_mun,[000-570]
+Estimador,1,N,est,est,[1-5]
+Ingreso Corriente Promedio Trimestral por Hogar 2024,9,N,icpth,,[000000.001-999999.999]

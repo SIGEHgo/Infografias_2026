@@ -1,0 +1,29 @@
+Identifier: NTMPPIEG_INEGI_UES-ECSAP-IC-2024
+
+Title: Estimación de Características Sociodemográficas en Áreas Pequeñas. Ingreso Corriente
+
+Description: Generar estimaciones del Ingreso Corriente Promedio Trimestral por Hogar de los municipios de México, mediante técnicas de estimación en áreas pequeñas, para fortalecer el análisis estadístico subnacional y ampliar la oferta de información derivada de la Encuesta Nacional de Ingresos y Gastos de los Hogares (ENIGH).
+
+Modified: 2026-09-28
+
+Publisher: Instituto Nacional de Estadística y Geografía, INEGI
+
+Mbox: atencion.usuarios@inegi.org.mx
+
+License: https://www.inegi.org.mx/inegi/terminos.html
+
+DataDictionary: 
+
+Keyword: "estadística derivada", "ingreso corriente", "municipal"
+
+ContactPoint: Mtro. J. Armando Aguiar Rodríguez, 800 111 4634
+
+Temporal: 2024-08-21-2024-11-28
+
+Spatial: Estados Unidos Mexicanos
+
+AccrualPeriodicity: Bienalmente
+
+Distribution: https://www.inegi.org.mx/investigacion/icmm/
+
+
