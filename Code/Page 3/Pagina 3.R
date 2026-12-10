@@ -566,4 +566,30 @@ hoja3 = secretariado |>
 
 
 
+source("Code/Page 3/Excel to Image.R")
+
+
+excel = imagenes_a_excel("Outputs/Hojas/Hoja 3/Img/")
+
+
+
+
+df_excel = openxlsx::readWorkbook(
+  xlsxFile = excel,
+  sheet = "Hoja 1",
+  skipEmptyCols = FALSE
+) |> 
+  dplyr::left_join(hoja3, by = "CVEGEO")
+
+
+
+openxlsx::writeData(
+  wb = excel,
+  sheet = "Hoja 1",
+  x = df_excel
+)
+
+
+excel |>  openxlsx::saveWorkbook(file = "Outputs/Hojas/Hoja 3.xlsx", overwrite = T)
+
 

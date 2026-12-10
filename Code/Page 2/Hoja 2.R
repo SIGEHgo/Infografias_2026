@@ -330,3 +330,9 @@ hoja_2 = bienes |>
   )
 
 
+
+hoja_2 |>  openxlsx::write.xlsx("Outputs/Hoja 2.xlsx")
+
+
+
+
