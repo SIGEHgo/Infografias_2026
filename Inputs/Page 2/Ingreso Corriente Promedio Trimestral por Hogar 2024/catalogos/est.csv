@@ -1,0 +1,6 @@
+cve,descrip
+1,Valor
+2,Error estándar
+3,Límite inferior de confianza
+4,Límite superior de confianza
+5,Coeficiente de variación (%)

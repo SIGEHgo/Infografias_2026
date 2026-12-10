@@ -1,12 +1,21 @@
 #### Pagina 3 ####
 
+#### Vivienda ####
+
+  # vivienda = "Inputs/Page 2/rezago_habitacional_hidalgo_relativos.csv" |> 
+  #   read.csv()
+  # 
+  # vivienda = vivienda |> 
+  #   dplyr::
+
+
 #### Seguridad ####
 
 
 
 
 #### Secretariado ####
-source("../../Reutilizables/Postgres_BUIG/conexion_buig.R")
+
 source("../../Importantes_documentos_usar/Conexion_Postgres_CITNOVA.R")
 
 secretariado = DBI::dbReadTable(
@@ -166,10 +175,10 @@ llamadas = llamadas |>
 
 #### Justicia ####
 
-justicia_dispocision = "Inputs/Page 3/Justicia/Infografías_nov_2026.xlsx" |> 
+justicia_disposicion = "Inputs/Page 3/Justicia/Infografías_nov_2026.xlsx" |> 
   readxl::read_excel(sheet = 5)
 
-justicia_dispocision = justicia_dispocision |> 
+justicia_disposicion = justicia_disposicion |> 
   dplyr::select(
     `Clave INEGI`, 
     `Procedimientos \r\nadministrativos`, 
@@ -189,7 +198,156 @@ justicia_dispocision = justicia_dispocision |>
   )
 
 
+#### Control Interno y Corrupcion ####
+
+faltas_administrativas = "Inputs/Page 3/Control Interno y Anticorrupcion/cngmd2025_ctrl_int.xlsx" |> 
+  readxl::read_excel(sheet = 13)
+
+faltas_administrativas = faltas_administrativas |> 
+  dplyr::select(`INEGI. Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México 2025. Tabulados básicos`, ...6) |> 
+  dplyr::filter(!is.na(...6))
+
+faltas_administrativas |>  names() = faltas_administrativas[1,]
+
+faltas_administrativas = faltas_administrativas |> 
+  dplyr::filter(stringr::str_starts(string = CVEGEO, pattern = "13")) |> 
+  dplyr::filter(CVEGEO != "13000") |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.numeric()) |> 
+  dplyr::arrange(CVEGEO) |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.character())
+
+
+faltas_administrativas = faltas_administrativas |> 
+  dplyr::mutate(
+    Total = dplyr::if_else(condition = Total == "-", true = "No se sabe", false = Total)
+  ) |> 
+  dplyr::rename(`Informes por faltas administrativas cometidas por servidores públicos` = Total)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+servidores_sancionados = "Inputs/Page 3/Control Interno y Anticorrupcion/cngmd2025_ctrl_int.xlsx" |> 
+  readxl::read_excel(sheet = 16)
+
+servidores_sancionados = servidores_sancionados |> 
+  dplyr::select(`INEGI. Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México 2025. Tabulados básicos`, ...6) |> 
+  dplyr::filter(!is.na(...6))
+
+
+servidores_sancionados |>  names() = servidores_sancionados[1,]
+
+servidores_sancionados = servidores_sancionados |> 
+  dplyr::filter(stringr::str_starts(string = CVEGEO, pattern = "13")) |> 
+  dplyr::filter(CVEGEO != "13000") |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.numeric()) |> 
+  dplyr::arrange(CVEGEO) |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.character())
+
+servidores_sancionados = servidores_sancionados |> 
+  dplyr::mutate(
+    Total = dplyr::if_else(condition = Total == "-", true = "No se sabe", false = Total)
+  ) |> 
+  dplyr::rename(`Personas servidoras públicas sancionadas` = Total)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+denuncias_incuplimiento = "Inputs/Page 3/Control Interno y Anticorrupcion/cngmd2025_ctrl_int.xlsx" |> 
+  readxl::read_excel(sheet = 8)
+
+denuncias_incuplimiento = denuncias_incuplimiento |> 
+  dplyr::select(`INEGI. Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México 2025. Tabulados básicos`, ...6)
+
+denuncias_incuplimiento = denuncias_incuplimiento |> 
+  dplyr::select(`INEGI. Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México 2025. Tabulados básicos`, ...6) |> 
+  dplyr::filter(!is.na(...6))
+  
+
+denuncias_incuplimiento |>  names() = denuncias_incuplimiento[1,]
+
+denuncias_incuplimiento = denuncias_incuplimiento |> 
+  dplyr::filter(stringr::str_starts(string = CVEGEO, pattern = "13")) |> 
+  dplyr::filter(CVEGEO != "13000") |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.numeric()) |> 
+  dplyr::arrange(CVEGEO) |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.character())
+
+denuncias_incuplimiento = denuncias_incuplimiento |> 
+  dplyr::mutate(
+    Total = dplyr::if_else(condition = Total == "-", true = "No se sabe", false = Total)
+  ) |> 
+  dplyr::rename(`Denuncias por incumplimiento de obligaciones del personal público` = Total)
+
 #### Medio ambiente ####
+
+#### Plantas ####
+
+plantas_tratamiento = "Inputs/Page 3/Agua potable y Sanamiento/cngmd2025_agua_saneam.xlsx" |> 
+  readxl::read_excel(sheet = 39)
+
+plantas_tratamiento = plantas_tratamiento |> 
+  dplyr::select(`INEGI. Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México 2025. Tabulados básicos`, ...8) |> 
+  dplyr::filter(!is.na(...8))
+
+plantas_tratamiento  |>  names() = plantas_tratamiento[1,]
+  
+
+plantas_tratamiento = plantas_tratamiento |> 
+  dplyr::filter(stringr::str_starts(CVEGEO, "13")) |> 
+  dplyr::filter(CVEGEO != "13000") |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.numeric()) |> 
+  dplyr::arrange(CVEGEO) |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.character()) |> 
+  dplyr::rename(`Plantas de tratamiento de aguas residuales operando` = `Plantas de tratamiento de aguas residuales municipales`)
+
+plantas_tratamiento |>  names() = plantas_tratamiento |>  names() |>  stringr::str_squish()
+
+
+
+#### Puntos de descarga ####
+
+puntos_descarga = "Inputs/Page 3/Agua potable y Sanamiento/cngmd2025_agua_saneam.xlsx" |> 
+  readxl::read_excel(sheet = 44)
+
+puntos_descarga = puntos_descarga |> 
+  dplyr::select(`INEGI. Censo Nacional de Gobiernos Municipales y Demarcaciones Territoriales de la Ciudad de México 2025. Tabulados básicos`, ...6)
+
+puntos_descarga |>  names() = puntos_descarga[3,]
+
+puntos_descarga = puntos_descarga |> 
+  dplyr::filter(stringr::str_starts(CVEGEO, "13")) |> 
+  dplyr::filter(CVEGEO != "13000") |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.numeric()) |> 
+  dplyr::arrange(CVEGEO) |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.character()) |> 
+  dplyr::rename(`Puntos de descarga de aguas residuales municipales sin tratamiento` = Total)
+
+puntos_descarga |>  names() = puntos_descarga |>  names() |>  stringr::str_squish()
 
 #### Areas Naturales ####
 
@@ -249,15 +407,48 @@ areas = areas |>
 areas = areas |> 
   dplyr::select(CVEGEO, `Categoría y Nombre`, `Sup. (Ha)`) |> 
   dplyr::mutate(`Sup. (Ha)` = `Sup. (Ha)` |>  as.numeric()) |> 
-  dplyr::rename(`Area natural protegida`= `Categoría y Nombre`) |> 
-  dplyr::group_by(CVEGEO) |> 
-  dplyr::summarise(
-    `Area natural protegida` = paste0(`Area natural protegida`, collapse = ", "),
-    `Superficie en Ha` = paste0(`Sup. (Ha)`, collapse = ", "),
-    `Numero de areas naturales protegidas` = dplyr::n(),
-    `Superficie en Ha total` = sum(`Sup. (Ha)`, na.rm = T)
+  dplyr::rename(`Area natural protegida`= `Categoría y Nombre`) 
+
+areas_longitud = areas |> 
+  dplyr::mutate(
+    longitud = `Area natural protegida` |> nchar()
   )
- 
+
+
+areas = areas |> 
+  dplyr::group_by(CVEGEO) |> 
+  dplyr::mutate(
+    numero = dplyr::row_number()
+  ) |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.numeric()) |> 
+  dplyr::arrange(CVEGEO) |> 
+  dplyr::mutate(CVEGEO = CVEGEO |>  as.character()) |> 
+  dplyr::ungroup()
+
+areas = areas |> 
+  dplyr::rename(`Area natural protegida Ha` = `Sup. (Ha)`) |> 
+  tidyr::pivot_wider(
+    id_cols = CVEGEO,
+    names_from = numero,
+    values_from = c(`Area natural protegida`,
+                    `Area natural protegida Ha`),
+    names_glue = "{.value} {numero}",
+    names_vary = "slowest",
+    names_sort = TRUE
+  )
+
+
+
+
+# areas = areas|> 
+#   dplyr::group_by(CVEGEO) |> 
+#   dplyr::summarise(
+#     `Area natural protegida` = paste0(`Area natural protegida`, collapse = ", "),
+#     `Superficie en Ha` = paste0(`Sup. (Ha)`, collapse = ", "),
+#     `Numero de areas naturales protegidas` = dplyr::n(),
+#     `Superficie en Ha total` = sum(`Sup. (Ha)`, na.rm = T)
+#   )
+#  
 
 #### Recoleccion de residuos solidos ####
 
@@ -291,17 +482,12 @@ residuos = residuos |>
   
 
 
-#### Hoja 3 ####
 
-seguridad = secretariado |> 
-  dplyr::left_join(
-    y = llamadas,
-    by = "CVEGEO"
-  )
 
-#### Dsiponibilidad de acuiferos ----
-st_read(buig,"acuiferos_disponibilidad_municipal_hidalgo_2023") ->acuiferos
-acuiferos=acuiferos |> 
+#### Acuiferos ####
+
+sf::st_read(buig, "acuiferos_disponibilidad_municipal_hidalgo_2023") -> acuiferos
+acuiferos = acuiferos |> 
   dplyr::select(CVE_MUN,NOM_ACUIFERO,disp.media.anual.hm3.y,X._MUN_ACUIFERO) |> 
   dplyr::arrange(dplyr::desc(X._MUN_ACUIFERO)) |> 
   dplyr::group_by(CVE_MUN) |> 
@@ -314,3 +500,96 @@ acuiferos=acuiferos |>
   dplyr::relocate(CVEGEO) |> 
   dplyr::ungroup() |> 
   dplyr::select(-CVE_MUN,-X._MUN_ACUIFERO)
+
+
+
+acuiferos = acuiferos |> 
+  dplyr::rename(
+    `Disponibilidad Media Anual Acuifero` = disp.media.anual.hm3.y
+  )
+
+
+
+#### Hoja 3 ####
+
+hoja3 = secretariado |> 
+  dplyr::left_join(
+    y = llamadas,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = personal_seguridad,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = disposicion,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = justicia_disposicion,
+    by = "CVEGEO"
+  ) |>
+  dplyr::left_join(
+    y = faltas_administrativas,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = servidores_sancionados,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = denuncias_incuplimiento,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = plantas_tratamiento,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = puntos_descarga,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = areas,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = residuos,
+    by = "CVEGEO"
+  ) |> 
+  dplyr::left_join(
+    y = acuiferos,
+    by = "CVEGEO"
+  )
+
+
+
+
+
+source("Code/Page 3/Excel to Image.R")
+
+
+excel = imagenes_a_excel("Outputs/Hojas/Hoja 3/Img/")
+
+
+
+
+df_excel = openxlsx::readWorkbook(
+  xlsxFile = excel,
+  sheet = "Hoja 1",
+  skipEmptyCols = FALSE
+) |> 
+  dplyr::left_join(hoja3, by = "CVEGEO")
+
+
+
+openxlsx::writeData(
+  wb = excel,
+  sheet = "Hoja 1",
+  x = df_excel
+)
+
+
+excel |>  openxlsx::saveWorkbook(file = "Outputs/Hojas/Hoja 3.xlsx", overwrite = T)
+
+

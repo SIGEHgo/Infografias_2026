@@ -1,0 +1,52 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Efecto de nieve</title>
+
+    <style>
+        body {
+            background: #691c32;
+            color: white;
+            text-align: center;
+            font-family: Arial;
+        }
+
+        .nieve {
+            position: fixed;
+            top: -20px;
+            color: white;
+            pointer-events: none;
+            animation: caer linear infinite;
+        }
+
+        @keyframes caer {
+            to {
+                transform: translateY(105vh);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>¡Feliz Navidad!</h1>
+    
+
+    <script>
+        for (let i = 0; i < 80; i++) {
+            let copo = document.createElement("div");
+
+            copo.className = "nieve";
+            copo.innerHTML = "❄";
+            copo.style.left = Math.random() * 100 + "vw";
+            copo.style.fontSize = (Math.random() * 15 + 5) + "px";
+            copo.style.animationDuration = (Math.random() * 5 + 3) + "s";
+            copo.style.animationDelay = -Math.random() * 8 + "s";
+
+            document.body.appendChild(copo);
+        }
+    </script>
+
+</body>
+</html>
