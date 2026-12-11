@@ -4,12 +4,8 @@
 # piramides |>  openxlsx::write.xlsx("../../../../Piramides.xlsx")
 
 
-
 datos = "Outputs/Hojas/Hoja 1.xlsx" |>  
   readxl::read_excel()
-
-
-
 
 datos = datos |> 
   dplyr::select(
@@ -115,6 +111,18 @@ datos = datos |>
     `Porcentaje de población infantil de 0 a 14 años`:`Porcentaje de población mayor de 18 años`, .after = `Población mayor de 18 años`
   )
 
+datos = datos |> 
+  dplyr::mutate(
+    `Número de localidades` = `Número de localidades urbanas` + `Número de localidades rurales`
+  ) |> 
+  dplyr::relocate(`Número de localidades`, .before = `Número de localidades urbanas`) |> 
+  dplyr::mutate(
+    `Porcentaje de población femenina` = `Porcentaje de población femenina`*100,
+    `Porcentaje de población masculina` = `Porcentaje de población masculina`*100
+  )
+
+
+
 
 source("Code/Estructuracion base/Funciones para formateo de texto.R")
 
@@ -129,10 +137,100 @@ columnas_porcentaje = columnas_porcentaje[-which(
       "Porcentaje de población rural")
   )]
 
+columnas_formato = columnas[-which(
+  columnas %in% 
+    c("CVEGEO",
+      "NOMGEO",
+      "Porcentaje de la población total",
+      "Porcentaje de población urbana",
+      "Porcentaje de población rural",
+      columnas_porcentaje,
+      "Primera entidad federativa principal",
+      "Segunda entidad federativa principal",
+      "Tercera entidad federativa principal",
+      "Valor correspondiente a la primera entidad federativa principal",
+      "Valor correspondiente a la segunda entidad federativa principal",
+      "Valor correspondiente a la tercera entidad federativa principal",
+      "Grado de intensidad migratoria 2020"
+    )
+)]
+
+
+datos = datos |> 
+  dplyr::mutate(
+    dplyr::across(
+      .cols = dplyr::any_of(c(columnas_porcentaje, columnas_formato)),
+      .fns = ~ .x |>  as.numeric()
+    )
+  )
+
+
+columnas_tasa = grep("tasa", columnas, value = T, ignore.case = T)
+
+datos = datos |> 
+  dplyr::mutate(
+    dplyr::across(
+      .cols = dplyr::any_of(columnas_tasa),
+      .fns = ~ dplyr::if_else(condition = .x == 0, true = NA, false = .x)
+    )
+  )
+
+
+datos = datos |> 
+  dplyr::mutate(
+    dplyr::across(
+      .cols = dplyr::any_of(c("Población de 3 años y más hablante de alguna lengua indígena", "Población que se autoadscribe como indígena")),
+      .fns = ~ .x |>  round(digits = 0)
+    )
+  )
+
+
+
+#### Comienzo del formateado ####
+
+
 datos = formatear_df(
   df = datos,
-  porcentaje = columnas_porcentaje
+  porcentaje = columnas_porcentaje,
+  columnas = columnas_formato
 )
 
 
+datos = datos |> 
+  dplyr::mutate(
+    dplyr::across(
+      .cols = dplyr::everything(),
+      .fns = ~ tidyr::replace_na(as.character(.x), "Sin dato")
+    )
+  )
 
+
+datos = datos |> 
+  dplyr::mutate(
+    dplyr::across(
+      .cols = c(`Primera entidad federativa principal`, `Segunda entidad federativa principal`, `Tercera entidad federativa principal`),
+      .fns = ~ dplyr::if_else(condition = .x == "Veracruz de Ignacio de la Llave", true = "Veracruz", false = .x)
+    )
+  )
+
+
+source("Code/Page 3/Excel to Image.R")
+
+excel = imagenes_a_excel(carpeta = "Outputs/Hojas/Graficos/Hoja 1/")
+
+df_excel = openxlsx::readWorkbook(
+  xlsxFile = excel,
+  sheet = "Hoja 1",
+  skipEmptyCols = FALSE
+) |> 
+  dplyr::left_join(datos, by = "CVEGEO")
+
+
+openxlsx::writeData(
+  wb = excel,
+  sheet = "Hoja 1",
+  x = df_excel
+)
+
+
+excel |>  openxlsx::saveWorkbook(file = "Outputs/Hojas_canva/Hoja 1.xlsx", overwrite = T)
