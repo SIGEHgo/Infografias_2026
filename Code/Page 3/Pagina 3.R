@@ -425,6 +425,23 @@ areas = areas |>
   dplyr::mutate(CVEGEO = CVEGEO |>  as.character()) |> 
   dplyr::ungroup()
 
+
+areas_conteo = areas |> 
+  dplyr::group_by(CVEGEO) |> 
+    dplyr::summarise(
+      `Area natural protegida` = paste0(`Area natural protegida`, collapse = ", "),
+      `Superficie en Ha` = paste0(`Sup. (Ha)`, collapse = ", "),
+      `Numero de areas naturales protegidas` = dplyr::n(),
+      `Superficie en Ha total` = sum(`Sup. (Ha)`, na.rm = T)
+    )
+
+
+areas_conteo = areas_conteo |> 
+  dplyr::select(CVEGEO, `Numero de areas naturales protegidas`)
+
+areas_conteo |>  openxlsx::write.xlsx("Outputs/Hojas/Hoja 3 Areas conteo.xlsx")
+
+
 areas = areas |> 
   dplyr::rename(`Area natural protegida Ha` = `Sup. (Ha)`) |> 
   tidyr::pivot_wider(
